@@ -2,64 +2,56 @@ import { useState, useEffect, useCallback } from 'react';
 import { useReactFlow, useOnSelectionChange, useStore } from '@xyflow/react';
 import { useUserStore } from '../store/userStore';
 import { useNodeTestStore } from '../store/nodeTestStore';
-import { Loader2, Play, X, ChevronDown, ChevronUp, PanelRightOpen } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  GitBranch,
+  Loader2,
+  PanelRightClose,
+  PanelRightOpen,
+  Play,
+  Plus,
+  Settings2,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import VariablePicker from './VariablePicker';
-
-const getIconForService = (serviceName: string) => {
-  const customLogos: Record<string, string> = {
-    discord: "https://img.icons8.com/?size=100&id=30998&format=png&color=000000",
-    gemini: "https://img.icons8.com/?size=100&id=eoxMN35Z6JKg&format=png&color=000000",
-    gmail: "https://img.icons8.com/?size=100&id=P7UIlhbpWzZm&format=png&color=000000",
-    google_drive: "https://img.icons8.com/?size=100&id=ya4CrqO7PgnY&format=png&color=000000",
-    google_docs: "https://img.icons8.com/?size=100&id=30464&format=png&color=000000",
-    google_forms: "https://img.icons8.com/?size=100&id=E4VmOrv6BZqd&format=png&color=000000",
-    google_meet: "https://img.icons8.com/?size=100&id=pE97I4t7Il9M&format=png&color=000000",
-    google_sheets: "https://img.icons8.com/?size=100&id=30461&format=png&color=000000",
-    notion: "https://img.icons8.com/?size=100&id=F6H2fsqXKBwH&format=png&color=000000",
-  };
-  return customLogos[serviceName?.toLowerCase()] || `https://api.dicebear.com/7.x/initials/svg?seed=${serviceName}&backgroundColor=2563eb`;
-};
+import { getServiceHue, getServiceIcon } from '../lib/serviceIcons';
 
 export default function NodeDetailPanel() {
   const { setNodes } = useReactFlow();
   const { nodeProfilesCache, getNodeProfile, isProfileLoading } = useUserStore();
   const { node_test } = useNodeTestStore();
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [isLocalTesting, setIsLocalTesting] = useState(false);
+  const [showConfigSection, setShowConfigSection] = useState(true);
   const [showTestResult, setShowTestResult] = useState(true);
   const [showPipelineOutput, setShowPipelineOutput] = useState(true);
 
-  // REACTIVE: Subscribe to the internal store for the selected node's data
-  // This re-renders the panel whenever the node data changes (from ANY source - node UI, panel, etc.)
   const selectedNode = useStore(
     useCallback(
       (state: any) => {
         if (!selectedNodeId) return null;
-        return state.nodes.find((n: any) => n.id === selectedNodeId) || null;
+        return state.nodes.find((node: any) => node.id === selectedNodeId) || null;
       },
-      [selectedNodeId]
-    )
+      [selectedNodeId],
+    ),
   );
 
   const nodeData = selectedNode?.data as any;
 
-  // REACTIVE: Detect node selection changes via React Flow's hook
   useOnSelectionChange({
     onChange: useCallback(({ nodes }: { nodes: any[] }) => {
       if (nodes.length === 1) {
         setSelectedNodeId(nodes[0].id);
         setIsOpen(true);
-        setShowTestResult(true);
-        setShowPipelineOutput(true);
-      } else if (nodes.length === 0) {
-        // Don't close panel, just stop tracking
       }
     }, []),
   });
 
-  // Load profile when panel opens for a node
   const service = nodeData?.service;
   const operation = nodeData?.operation;
   const cacheKey = service && operation ? `${service}_${operation}` : '';
@@ -70,251 +62,449 @@ export default function NodeDetailPanel() {
     if (isOpen && selectedNodeId && service && operation && !profile && !isRouter) {
       getNodeProfile(service, operation).catch(console.error);
     }
-  }, [isOpen, selectedNodeId, service, operation, profile, isRouter, getNodeProfile]);
+  }, [getNodeProfile, isOpen, isRouter, operation, profile, selectedNodeId, service]);
 
-  // Handlers — these write to the same React Flow state, so changes instantly sync with DynamicNode
   const handleInputChange = (key: string, value: any) => {
     if (!selectedNodeId) return;
-    setNodes((nds) =>
-      nds.map((n) => {
-        if (n.id === selectedNodeId) {
-          return { ...n, data: { ...n.data, inputs: { ...((n.data as any).inputs || {}), [key]: value } } };
+
+    setNodes((nodes) =>
+      nodes.map((node) => {
+        if (node.id === selectedNodeId) {
+          return {
+            ...node,
+            data: {
+              ...node.data,
+              inputs: { ...((node.data as any).inputs || {}), [key]: value },
+            },
+          };
         }
-        return n;
-      })
+
+        return node;
+      }),
     );
   };
 
   const commitDataUpdate = (partialDataPatch: any) => {
     if (!selectedNodeId) return;
-    setNodes((nds) => nds.map(n => {
-      if (n.id === selectedNodeId) return { ...n, data: { ...n.data, ...partialDataPatch } };
-      return n;
-    }));
+
+    setNodes((nodes) =>
+      nodes.map((node) => {
+        if (node.id === selectedNodeId) {
+          return { ...node, data: { ...node.data, ...partialDataPatch } };
+        }
+
+        return node;
+      }),
+    );
   };
 
   const runTestNodeLocally = async () => {
     if (!nodeData || !selectedNodeId) return;
+
     setIsLocalTesting(true);
+
     try {
       const res = await node_test(nodeData.service, nodeData.operation, nodeData.selectedAccounts || '', nodeData.inputs || {});
       const result = res?.data || res;
-      // Store in node data so DynamicNode can also see it
-      setNodes((nds) => nds.map(n => {
-        if (n.id === selectedNodeId) return { ...n, data: { ...n.data, testResult: result } };
-        return n;
-      }));
+
+      setNodes((nodes) =>
+        nodes.map((node) => {
+          if (node.id === selectedNodeId) {
+            return { ...node, data: { ...node.data, testResult: result } };
+          }
+
+          return node;
+        }),
+      );
     } catch (err: any) {
-      setNodes((nds) => nds.map(n => {
-        if (n.id === selectedNodeId) return { ...n, data: { ...n.data, testResult: { error: err.message } } };
-        return n;
-      }));
+      setNodes((nodes) =>
+        nodes.map((node) => {
+          if (node.id === selectedNodeId) {
+            return { ...node, data: { ...node.data, testResult: { error: err.message } } };
+          }
+
+          return node;
+        }),
+      );
     }
+
     setIsLocalTesting(false);
   };
 
-  // Floating open button when panel is closed
+  const addRule = () => {
+    const currentRules = nodeData?.inputs?.rules || [];
+    const newHandle = `path_${currentRules.length + 1}`;
+    commitDataUpdate({
+      inputs: {
+        ...(nodeData?.inputs || {}),
+        rules: [...currentRules, { handle: newHandle, condition: '' }],
+      },
+    });
+  };
+
+  const removeRule = (index: number) => {
+    const currentRules = [...(nodeData?.inputs?.rules || [])];
+    currentRules.splice(index, 1);
+
+    commitDataUpdate({
+      inputs: {
+        ...(nodeData?.inputs || {}),
+        rules: currentRules,
+      },
+    });
+  };
+
+  const updateRule = (index: number, key: 'handle' | 'condition', value: string) => {
+    const currentRules = [...(nodeData?.inputs?.rules || [])];
+    currentRules[index] = { ...currentRules[index], [key]: value };
+
+    commitDataUpdate({
+      inputs: {
+        ...(nodeData?.inputs || {}),
+        rules: currentRules,
+      },
+    });
+  };
+
   if (!isOpen) {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed right-4 top-20 z-20 p-2.5 bg-gray-800 border border-gray-700 hover:bg-gray-700 text-gray-300 rounded-lg shadow-lg transition-all"
-        title="Open detail panel"
+        className="fixed right-3 top-24 z-20 inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-soft)] bg-[rgba(12,18,24,0.92)] px-3 py-2 text-[13px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-md)] backdrop-blur-md transition hover:border-[rgba(45,212,191,0.22)]"
+        title="Open inspector"
       >
-        <PanelRightOpen className="w-5 h-5" />
+        <PanelRightOpen className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+        Inspector
       </button>
     );
   }
 
   if (!selectedNode || !nodeData) {
     return (
-      <div className="w-96 border-l border-gray-800 bg-gray-950/95 backdrop-blur-md flex flex-col h-full">
-        <div className="p-4 border-b border-gray-800 flex items-center justify-between">
-          <span className="text-sm text-gray-400 font-medium">Node Details</span>
-          <button onClick={() => setIsOpen(false)} className="p-1.5 text-gray-400 hover:text-white bg-gray-800 hover:bg-gray-700 rounded-md transition-colors">
-            <X className="w-4 h-4" />
+      <aside className="glass-panel editor-pane flex h-full w-[var(--inspector-width)] shrink-0 flex-col overflow-hidden border-l border-[var(--border-soft)]">
+        <div className="flex items-center justify-between border-b border-[var(--border-soft)] px-4 py-3">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--accent-primary)]">Inspector</div>
+            <div className="mt-1 text-[15px] font-semibold text-[var(--text-primary)]">Node configuration</div>
+          </div>
+          <button
+            onClick={() => setIsOpen(false)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+          >
+            <PanelRightClose className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex-1 flex items-center justify-center p-6">
-          <p className="text-sm text-gray-500 text-center">Select a node on the canvas to view its configuration</p>
+
+        <div className="flex flex-1 items-center justify-center p-5">
+          <div className="max-w-xs text-center">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(45,212,191,0.1)] text-[var(--accent-primary)]">
+              <Settings2 className="h-5 w-5" />
+            </div>
+            <div className="mt-3 text-[15px] font-semibold text-[var(--text-primary)]">Select a node</div>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              Its settings will appear here.
+            </p>
+          </div>
         </div>
-      </div>
+      </aside>
     );
   }
 
   const inputs = nodeData.inputs || {};
   const selectedAccounts = nodeData.selectedAccounts || '';
+  const configuredFields = Object.entries(inputs).filter(([, value]) => {
+    if (Array.isArray(value)) return value.length > 0;
+    return value !== '' && value !== undefined && value !== null;
+  }).length;
 
   return (
-    <div className="w-96 border-l border-gray-800 bg-gray-950/95 backdrop-blur-md flex flex-col h-full overflow-hidden shrink-0">
-      {/* Header */}
-      <div className="p-4 border-b border-gray-800 flex items-center gap-3 shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center shadow-inner shrink-0">
-          <img src={getIconForService(service)} alt={nodeData.label} draggable={false} className="w-full h-full object-contain" />
-        </div>
-        <div className="flex flex-col flex-1 overflow-hidden">
-          <span className="text-sm font-bold text-gray-100 truncate">{nodeData.label || service}</span>
-          <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold truncate">{operation?.replace(/_/g, ' ')}</span>
-        </div>
-        <span className="text-[9px] text-gray-600 font-mono bg-gray-900 px-1.5 py-0.5 rounded shrink-0">{selectedNodeId?.slice(-8)}</span>
-        <button
-          onClick={() => setIsOpen(false)}
-          className="p-1.5 text-gray-400 hover:text-white bg-gray-800 hover:bg-gray-700 rounded-md transition-colors shrink-0"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-        {/* Configuration */}
-        {isRouter ? (
-          <div className="text-xs text-gray-500 italic p-3 bg-gray-900 rounded-lg">Router configuration is only available on the node canvas.</div>
-        ) : !profile ? (
-          <div className="flex flex-col items-center justify-center py-8 text-gray-500">
-            {isProfileLoading ? <Loader2 className="w-5 h-5 animate-spin mb-2" /> : <p className="text-xs">Profile unavailable</p>}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 text-xs">
-            {/* Account selector */}
-            {profile.availableAccounts && profile.availableAccounts.length > 0 && (
-              <div>
-                <label className="block text-gray-400 mb-1.5 font-medium text-[10px] uppercase tracking-wider">Connection</label>
-                <select
-                  className="w-full bg-gray-900 border border-gray-700 rounded-md p-2 text-white outline-none focus:border-blue-500"
-                  value={selectedAccounts}
-                  onChange={(e) => commitDataUpdate({ selectedAccounts: e.target.value })}
-                >
-                  <option value="">-- No Account --</option>
-                  {profile.availableAccounts.map((acc: any) => (
-                    <option key={acc.connectionId} value={acc.identifier}>{acc.label}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Inputs */}
-            {profile.inputs.map((input: any) => {
-              const value = inputs[input.key] !== undefined ? inputs[input.key] : (input.defaultValue || '');
-
-              return (
-                <div key={input.key}>
-                  <label className="block text-gray-400 mb-1.5 flex items-center justify-between">
-                    <span className="font-semibold text-gray-300">{input.label}</span>
-                    {input.mandatory && <span className="text-red-400 text-[9px] uppercase font-bold px-1.5 py-0.5 bg-red-400/10 rounded">Req</span>}
-                  </label>
-                  {input.description && <p className="text-[10px] text-gray-500 mb-2">{input.description}</p>}
-
-                  {input.type === 'select' ? (
-                    <select
-                      className="w-full bg-gray-900 border border-gray-700 rounded-md p-2 text-white outline-none focus:border-blue-500"
-                      value={value}
-                      onChange={(e) => handleInputChange(input.key, e.target.value)}
-                    >
-                      <option value="">-- Select option --</option>
-                      {input.options?.map((opt: any) => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                      ))}
-                    </select>
-                  ) : input.type === 'boolean' ? (
-                    <label className="flex items-center gap-2 cursor-pointer pt-1">
-                      <input
-                        type="checkbox"
-                        className="w-4 h-4 rounded border-gray-700 bg-gray-900 text-blue-500"
-                        checked={!!value}
-                        onChange={(e) => handleInputChange(input.key, e.target.checked)}
-                      />
-                      <span className="text-gray-300">Enable</span>
-                    </label>
-                  ) : input.type === 'number' ? (
-                    <input
-                      type="number"
-                      className="w-full bg-gray-900 border border-gray-700 rounded-md p-2 text-white outline-none focus:border-blue-500"
-                      value={value}
-                      onChange={(e) => handleInputChange(input.key, parseFloat(e.target.value))}
-                      placeholder="Enter amount..."
-                    />
-                  ) : (
-                    <div className="relative">
-                      <textarea
-                        id={`panel-textarea-${selectedNodeId}-${input.key}`}
-                        className="w-full min-h-24 bg-gray-900 border border-gray-700 rounded-md p-2 text-white outline-none focus:border-blue-500 font-mono text-xs resize-y"
-                        placeholder="..."
-                        value={value}
-                        onChange={(e) => handleInputChange(input.key, e.target.value)}
-                      />
-                      <div className="absolute top-0 right-0 mt-1 mr-1">
-                        <VariablePicker
-                          currentNodeId={selectedNodeId!}
-                          onInsert={(variable) => {
-                            const el = document.getElementById(`panel-textarea-${selectedNodeId}-${input.key}`) as HTMLTextAreaElement | null;
-                            if (el) {
-                              const start = el.selectionStart ?? value.length;
-                              const end = el.selectionEnd ?? value.length;
-                              const newValue = value.slice(0, start) + variable + value.slice(end);
-                              handleInputChange(input.key, newValue);
-                            } else {
-                              handleInputChange(input.key, value + variable);
-                            }
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Test Button */}
-        <div className="pt-3 border-t border-gray-800">
-          <button
-            onClick={runTestNodeLocally}
-            disabled={isLocalTesting || (!profile && !isRouter)}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-all shadow-md hover:shadow-indigo-500/20 disabled:opacity-50 text-sm"
+    <aside className="glass-panel editor-pane flex h-full w-[var(--inspector-width)] shrink-0 flex-col overflow-hidden border-l border-[var(--border-soft)]">
+      <div className="border-b border-[var(--border-soft)] px-4 py-3">
+        <div className="flex items-start gap-3">
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[rgba(255,255,255,0.04)]"
+            style={{ boxShadow: `inset 0 0 0 1px ${getServiceHue(service)}22` }}
           >
-            {isLocalTesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
-            {isRouter ? 'Skip Test' : 'Test Node'}
+            <img src={getServiceIcon(service)} alt={nodeData.label} className="h-6 w-6 object-contain" />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--accent-primary)]">Inspector</div>
+            <div className="truncate text-[15px] font-semibold text-[var(--text-primary)]">{nodeData.label || service}</div>
+            <div className="mt-0.5 truncate text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+              {operation?.replace(/_/g, ' ')}
+            </div>
+          </div>
+
+          <button
+            onClick={() => setIsOpen(false)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+          >
+            <PanelRightClose className="h-4 w-4" />
           </button>
+        </div>
 
-          {/* Test Result (collapsible) — reads from node data for sync */}
-          {nodeData.testResult && (
-            <div className="mt-3 bg-black border border-gray-800 rounded-md overflow-hidden">
-              <button
-                onClick={() => setShowTestResult(!showTestResult)}
-                className="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-900 transition-colors"
-              >
-                <span className="text-xs text-green-400 font-semibold uppercase">Test Result</span>
-                {showTestResult ? <ChevronUp className="w-3.5 h-3.5 text-green-400" /> : <ChevronDown className="w-3.5 h-3.5 text-green-400" />}
-              </button>
-              {showTestResult && (
-                <div className="px-3 pb-3 max-h-60 overflow-y-auto">
-                  <pre className="text-xs text-green-300 font-mono whitespace-pre-wrap">{JSON.stringify(nodeData.testResult, null, 2)}</pre>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Pipeline Output (collapsible) — reads from node data for sync */}
-          {nodeData.lastRunOutput !== undefined && (
-            <div className="mt-3 bg-gray-950 border border-blue-500/30 rounded-md overflow-hidden">
-              <button
-                onClick={() => setShowPipelineOutput(!showPipelineOutput)}
-                className="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-900 transition-colors"
-              >
-                <span className="text-xs text-blue-400 font-semibold uppercase">Pipeline Output</span>
-                {showPipelineOutput ? <ChevronUp className="w-3.5 h-3.5 text-blue-400" /> : <ChevronDown className="w-3.5 h-3.5 text-blue-400" />}
-              </button>
-              {showPipelineOutput && (
-                <div className="px-3 pb-3 max-h-60 overflow-y-auto">
-                  <pre className="text-xs text-blue-300 font-mono whitespace-pre-wrap">{JSON.stringify(nodeData.lastRunOutput, null, 2)}</pre>
-                </div>
-              )}
-            </div>
-          )}
+        <div className="mt-2 flex items-center gap-3 text-[10px] text-[var(--text-tertiary)]">
+          <span>{isRouter ? 'Router' : 'Action'}</span>
+          <span>{configuredFields} configured</span>
+          <span>{selectedAccounts ? 'Linked' : isRouter ? 'Branching' : 'Pending'}</span>
         </div>
       </div>
-    </div>
+
+      <div className="soft-scrollbar flex-1 overflow-y-auto px-3 py-3">
+        <div className="space-y-3">
+          <section className="overflow-hidden rounded-[14px] border border-[var(--border-soft)] bg-[rgba(255,255,255,0.015)]">
+            <button
+              onClick={() => setShowConfigSection((current) => !current)}
+              className="flex w-full items-center justify-between px-3 py-2 text-left"
+            >
+              <div className="flex items-center gap-2">
+                <Settings2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                <span className="text-[13px] font-semibold text-[var(--text-primary)]">Configuration</span>
+              </div>
+              {showConfigSection ? <ChevronUp className="h-3.5 w-3.5 text-[var(--text-secondary)]" /> : <ChevronDown className="h-3.5 w-3.5 text-[var(--text-secondary)]" />}
+            </button>
+
+            {showConfigSection ? (
+              <div className="space-y-2 border-t border-[var(--border-soft)] px-3 py-2.5">
+                {isRouter ? (
+                  <div className="space-y-3">
+                    <div className="rounded-[16px] border border-[rgba(45,212,191,0.16)] bg-[rgba(45,212,191,0.06)] p-2.5 text-[12px] text-[var(--text-secondary)]">
+                      <div className="mb-1.5 flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                        <GitBranch className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                        Route outputs
+                      </div>
+                      Define each branch condition and handle name here. The node card on the canvas will update its output handles automatically.
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-tertiary)]">Rules</div>
+                      <button
+                        onClick={addRule}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[rgba(255,255,255,0.04)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] transition hover:border-[rgba(45,212,191,0.22)]"
+                      >
+                        <Plus className="h-3 w-3 text-[var(--accent-primary)]" />
+                        Add rule
+                      </button>
+                    </div>
+
+                    {(inputs.rules || []).map((rule: any, index: number) => (
+                      <div key={`${rule.handle}-${index}`} className="rounded-[12px] border border-[var(--border-soft)] bg-[rgba(9,14,20,0.42)] p-2.5">
+                        <div className="mb-2.5 flex items-center justify-between gap-3">
+                          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-tertiary)]">Rule {index + 1}</span>
+                          <button
+                            onClick={() => removeRule(index)}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] text-[var(--text-secondary)] transition hover:border-[rgba(251,113,133,0.25)] hover:text-[var(--accent-danger)]"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div>
+                            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-tertiary)]">Condition</label>
+                            <input
+                              type="text"
+                              value={rule.condition}
+                              onChange={(event) => updateRule(index, 'condition', event.target.value)}
+                              placeholder="{{node_1.score}} > 50"
+                              className="field-shell w-full rounded-md px-2.5 py-1.5 text-[12px]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-tertiary)]">Handle name</label>
+                            <input
+                              type="text"
+                              value={rule.handle}
+                              onChange={(event) => updateRule(index, 'handle', event.target.value)}
+                              placeholder="path_1"
+                              className="field-shell w-full rounded-md px-2.5 py-1.5 font-mono text-[12px]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    <div>
+                      <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-tertiary)]">Fallback handle</label>
+                      <input
+                        type="text"
+                        value={inputs.fallbackHandle || 'fallback_path'}
+                        onChange={(event) => commitDataUpdate({ inputs: { ...inputs, fallbackHandle: event.target.value } })}
+                        className="field-shell w-full rounded-md px-2.5 py-1.5 font-mono text-[12px]"
+                      />
+                    </div>
+                  </div>
+                ) : !profile ? (
+                  <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+                    {isProfileLoading ? <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-primary)]" /> : <CircleAlert className="h-4 w-4 text-[var(--accent-warning)]" />}
+                    <div className="text-[13px] font-medium text-[var(--text-primary)]">{isProfileLoading ? 'Loading node profile' : 'Profile unavailable'}</div>
+                    <div className="max-w-xs text-[12px] text-[var(--text-secondary)]">
+                      We could not load the dynamic input schema for this step yet.
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {profile.availableAccounts && profile.availableAccounts.length > 0 ? (
+                      <div>
+                        <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-tertiary)]">Connection</label>
+                        <select
+                          className="field-shell field-select w-full rounded-lg px-2.5 py-1.5 text-[12px]"
+                          value={selectedAccounts}
+                          onChange={(event) => commitDataUpdate({ selectedAccounts: event.target.value })}
+                        >
+                          <option value="">No account selected</option>
+                          {profile.availableAccounts.map((account: any) => (
+                            <option key={account.connectionId} value={account.identifier}>
+                              {account.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : null}
+
+                    {profile.inputs.map((input: any) => {
+                      const value = inputs[input.key] !== undefined ? inputs[input.key] : (input.defaultValue || '');
+
+                      return (
+                        <div key={input.key} className="rounded-[12px] border border-[var(--border-soft)] bg-[rgba(9,14,20,0.42)] p-2.5">
+                          <div className="mb-1 flex items-center justify-between gap-3">
+                            <label className="text-[12px] font-semibold text-[var(--text-primary)]">{input.label}</label>
+                            {input.mandatory ? (
+                              <span className="rounded-full border border-[rgba(251,113,133,0.2)] bg-[rgba(251,113,133,0.12)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--accent-danger)]">
+                                Required
+                              </span>
+                            ) : null}
+                          </div>
+
+                          {/* {input.description ? (
+                            <p className="mb-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">{input.description}</p>
+                          ) : null} */}
+
+                          {input.type === 'select' ? (
+                            <select
+                              className="field-shell field-select w-full rounded-md px-2.5 py-1.5 text-[12px]"
+                              value={value}
+                              onChange={(event) => handleInputChange(input.key, event.target.value)}
+                            >
+                              <option value="">Select option</option>
+                              {input.options?.map((option: any) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : input.type === 'boolean' ? (
+                            <label className="inline-flex items-center gap-2 rounded-md border border-[var(--border-soft)] bg-[rgba(255,255,255,0.025)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)]">
+                              <input
+                                type="checkbox"
+                                className="h-3 w-3 rounded border-[var(--border-soft)] bg-transparent text-[var(--accent-primary)]"
+                                checked={!!value}
+                                onChange={(event) => handleInputChange(input.key, event.target.checked)}
+                              />
+                              Enable
+                            </label>
+                          ) : input.type === 'number' ? (
+                            <input
+                              type="number"
+                              className="field-shell w-full rounded-md px-2.5 py-1.5 text-[12px]"
+                              value={value}
+                              onChange={(event) => handleInputChange(input.key, event.target.value === '' ? '' : parseFloat(event.target.value))}
+                              placeholder="Enter a number"
+                            />
+                          ) : (
+                            <div className="relative">
+                              <textarea
+                                id={`panel-textarea-${selectedNodeId}-${input.key}`}
+                                className="field-shell min-h-18 w-full rounded-md px-2.5 py-2 text-[12px]"
+                                placeholder="Enter value"
+                                value={value}
+                                onChange={(event) => handleInputChange(input.key, event.target.value)}
+                              />
+                              <div className="absolute right-1.5 top-1.5">
+                                <VariablePicker
+                                  currentNodeId={selectedNodeId!}
+                                  onInsert={(variable) => {
+                                    const element = document.getElementById(`panel-textarea-${selectedNodeId}-${input.key}`) as HTMLTextAreaElement | null;
+
+                                    if (element) {
+                                      const start = element.selectionStart ?? value.length;
+                                      const end = element.selectionEnd ?? value.length;
+                                      const newValue = value.slice(0, start) + variable + value.slice(end);
+                                      handleInputChange(input.key, newValue);
+                                    } else {
+                                      handleInputChange(input.key, value + variable);
+                                    }
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </section>
+
+          <section className="rounded-[14px] border border-[var(--border-soft)] bg-[rgba(255,255,255,0.015)] p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-primary)]">
+                  <Sparkles className="h-3 w-3 text-[var(--accent-primary)]" />
+                  Test this node
+                </div>
+                <p className="mt-0.5 text-[10px] text-[var(--text-secondary)]">Run the current inputs only.</p>
+              </div>
+              <button
+                onClick={runTestNodeLocally}
+                disabled={isLocalTesting || (!profile && !isRouter)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[linear-gradient(135deg,var(--accent-primary),var(--accent-info))] px-3 py-1.5 text-[12px] font-bold text-slate-950 shadow-[0_8px_18px_rgba(45,212,191,0.14)] transition hover:brightness-105 disabled:opacity-50"
+              >
+                {isLocalTesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3 fill-current" />}
+                {isRouter ? 'Skip' : 'Test'}
+              </button>
+            </div>
+          </section>
+
+          {nodeData.testResult ? (
+            <section className="overflow-hidden rounded-[18px] border border-[rgba(52,211,153,0.18)] bg-[rgba(52,211,153,0.06)]">
+              <button
+                onClick={() => setShowTestResult((current) => !current)}
+                className="flex w-full items-center justify-between px-3 py-2.5 text-left"
+              >
+                <span className="text-[13px] font-semibold text-[var(--accent-success)]">Test result</span>
+                {showTestResult ? <ChevronUp className="h-3.5 w-3.5 text-[var(--accent-success)]" /> : <ChevronDown className="h-3.5 w-3.5 text-[var(--accent-success)]" />}
+              </button>
+              {showTestResult ? (
+                <div className="border-t border-[rgba(52,211,153,0.16)] px-3 pb-3 pt-2.5">
+                  <pre className="soft-scrollbar max-h-80 overflow-auto whitespace-pre-wrap text-[11px] text-[var(--text-primary)]">{JSON.stringify(nodeData.testResult, null, 2)}</pre>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {nodeData.lastRunOutput !== undefined ? (
+            <section className="overflow-hidden rounded-[18px] border border-[rgba(56,189,248,0.18)] bg-[rgba(56,189,248,0.06)]">
+              <button
+                onClick={() => setShowPipelineOutput((current) => !current)}
+                className="flex w-full items-center justify-between px-3 py-2.5 text-left"
+              >
+                <span className="text-[13px] font-semibold text-[var(--accent-info)]">Pipeline output</span>
+                {showPipelineOutput ? <ChevronUp className="h-3.5 w-3.5 text-[var(--accent-info)]" /> : <ChevronDown className="h-3.5 w-3.5 text-[var(--accent-info)]" />}
+              </button>
+              {showPipelineOutput ? (
+                <div className="border-t border-[rgba(56,189,248,0.16)] px-3 pb-3 pt-2.5">
+                  <pre className="soft-scrollbar max-h-80 overflow-auto whitespace-pre-wrap text-[11px] text-[var(--text-primary)]">{JSON.stringify(nodeData.lastRunOutput, null, 2)}</pre>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+      </div>
+    </aside>
   );
 }

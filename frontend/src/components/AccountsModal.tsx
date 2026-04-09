@@ -16,24 +16,24 @@ export default function AccountsModal({ isOpen, onClose }: AccountsModalProps) {
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-gray-900 border border-gray-800 rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[85vh]">
-        <div className="flex items-center justify-between p-5 border-b border-gray-800 bg-gray-950/50">
+      <div className="glass-panel-strong flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-[30px]">
+        <div className="flex items-center justify-between border-b border-[var(--border-soft)] bg-[rgba(255,255,255,0.02)] p-6">
           <div>
-            <h2 className="text-lg font-semibold text-white">Integrations & Accounts</h2>
-            <p className="text-sm text-gray-400">Connect external services to use them in your workflows.</p>
+            <h2 className="text-xl font-semibold text-[var(--text-primary)]">Integrations & accounts</h2>
+            <p className="text-sm text-[var(--text-secondary)]">Connect external services to use them in your workflows.</p>
           </div>
           <button 
             onClick={onClose}
-            className="p-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4">
+        <div className="soft-scrollbar space-y-4 overflow-y-auto p-6">
           
           {/* Discord Integration */}
-          <div className="p-4 rounded-xl border border-gray-800 bg-gray-950/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] p-5 md:flex-row md:items-center">
              <div className="flex items-start gap-4">
                 <div className="w-10 h-10 rounded-lg bg-[#5865F2]/10 flex items-center justify-center shrink-0">
                     <svg className="w-6 h-6 text-[#5865F2]" viewBox="0 0 24 24" fill="currentColor">
@@ -48,9 +48,9 @@ export default function AccountsModal({ isOpen, onClose }: AccountsModalProps) {
                        <div className="mt-3 space-y-2">
                            {user.discord_connections.map((conn) => (
                                <div key={conn._id} className="flex items-center gap-2 text-xs bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-lg">
-                                   <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
-                                   <span className="text-gray-300 font-medium">{conn.guild_name}</span>
-                                   <span className="text-gray-500">(@{conn.username})</span>
+                                   <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-success)]" />
+                                   <span className="text-[var(--text-primary)] font-medium">{conn.guild_name}</span>
+                                   <span className="text-[var(--text-secondary)]">(@{conn.username})</span>
                                </div>
                            ))}
                        </div>
@@ -60,14 +60,14 @@ export default function AccountsModal({ isOpen, onClose }: AccountsModalProps) {
              
              <button 
                 onClick={linkDiscordAccount}
-                className="shrink-0 flex items-center justify-center gap-2 px-4 py-2 bg-gray-800 hover:bg-[#5865F2] hover:text-white text-gray-300 rounded-lg text-sm font-medium transition-colors"
+                className="shrink-0 flex items-center justify-center gap-2 rounded-2xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.04)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[#5865F2]/40 hover:bg-[#5865F2] hover:text-white"
               >
                   <Link2 className="w-4 h-4" /> Add Server
               </button>
           </div>
 
           {/* Notion Integration */}
-          <div className="p-4 rounded-xl border border-gray-800 bg-gray-950/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] p-5 md:flex-row md:items-center">
              <div className="flex items-start gap-4">
                 <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
                    <svg className="w-6 h-6 text-black" viewBox="0 0 24 24" fill="currentColor">
@@ -82,9 +82,9 @@ export default function AccountsModal({ isOpen, onClose }: AccountsModalProps) {
                        <div className="mt-3 space-y-2">
                            {user.notion_connections.map((conn) => (
                                <div key={conn._id} className="flex items-center gap-2 text-xs bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-lg">
-                                   <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
-                                   <span className="text-gray-300 font-medium">{conn.workspace_name || "Workspace"}</span>
-                                   <span className="text-gray-500">({conn.name || conn.email || "Connected"})</span>
+                                   <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-success)]" />
+                                   <span className="text-[var(--text-primary)] font-medium">{conn.workspace_name || "Workspace"}</span>
+                                   <span className="text-[var(--text-secondary)]">({conn.name || conn.email || "Connected"})</span>
                                </div>
                            ))}
                        </div>
@@ -94,14 +94,14 @@ export default function AccountsModal({ isOpen, onClose }: AccountsModalProps) {
              
              <button 
                 onClick={linkNotionAccount}
-                className="shrink-0 flex items-center justify-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-100 hover:text-black text-gray-300 rounded-lg text-sm font-medium transition-colors"
+                className="shrink-0 flex items-center justify-center gap-2 rounded-2xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.04)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:border-white/40 hover:bg-gray-100 hover:text-black"
               >
                   <Link2 className="w-4 h-4" /> Add Workspace
               </button>
           </div>
           
           {/* Google Integration */}
-          <div className="p-4 rounded-xl border border-gray-800 bg-gray-950/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-col justify-between gap-4 rounded-[24px] border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] p-5 md:flex-row md:items-center">
              <div className="flex items-start gap-4">
                 <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center shrink-0">
                     <svg className="w-6 h-6" viewBox="0 0 24 24">
@@ -119,8 +119,8 @@ export default function AccountsModal({ isOpen, onClose }: AccountsModalProps) {
                        <div className="mt-3 space-y-2">
                            {user.google_connections.map((conn) => (
                                <div key={conn._id} className="flex items-center gap-2 text-xs bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-lg">
-                                   <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
-                                   <span className="text-gray-300 font-medium">{conn.email}</span>
+                                   <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-success)]" />
+                                   <span className="text-[var(--text-primary)] font-medium">{conn.email}</span>
                                </div>
                            ))}
                        </div>
@@ -130,7 +130,7 @@ export default function AccountsModal({ isOpen, onClose }: AccountsModalProps) {
              
              <button 
                 onClick={linkGoogleAccount}
-                className="shrink-0 flex items-center justify-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-100 hover:text-black text-gray-300 rounded-lg text-sm font-medium transition-colors"
+                className="shrink-0 flex items-center justify-center gap-2 rounded-2xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.04)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:border-white/40 hover:bg-gray-100 hover:text-black"
               >
                   <Link2 className="w-4 h-4" /> Link Google
               </button>
@@ -138,8 +138,8 @@ export default function AccountsModal({ isOpen, onClose }: AccountsModalProps) {
 
         </div>
         
-        <div className="p-4 border-t border-gray-800 bg-gray-950 flex justify-end">
-             <button onClick={onClose} className="px-5 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg text-sm font-medium transition-colors">
+        <div className="flex justify-end border-t border-[var(--border-soft)] bg-[rgba(255,255,255,0.02)] p-5">
+             <button onClick={onClose} className="rounded-2xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[rgba(255,255,255,0.05)]">
                 Done
              </button>
         </div>

@@ -84,68 +84,69 @@ export default function SavedWorkflowsModal({ isOpen, onClose, onLoadWorkflow }:
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-2xl bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-gray-800 shrink-0">
+      <div className="glass-panel-strong flex max-h-[82vh] w-full max-w-3xl flex-col overflow-hidden rounded-[30px]">
+        <div className="flex items-center justify-between border-b border-[var(--border-soft)] p-6 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-purple-500/10 rounded-lg">
-              <FolderOpen className="w-5 h-5 text-purple-400" />
+            <div className="rounded-2xl bg-[rgba(56,189,248,0.12)] p-3">
+              <FolderOpen className="h-5 w-5 text-[var(--accent-info)]" />
             </div>
-            <h2 className="text-lg font-bold text-gray-100">Saved Workflows</h2>
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">Saved workflows</h2>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">Reopen any saved automation blueprint without touching your backend contracts.</p>
+            </div>
           </div>
-          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-white rounded-md hover:bg-gray-800 transition-colors">
-            <X className="w-5 h-5" />
+          <button onClick={onClose} className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]">
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="p-5 flex-1 overflow-y-auto">
+        <div className="soft-scrollbar flex-1 overflow-y-auto p-6">
           {error && (
-            <div className="mb-4 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3 text-sm text-red-400">
+            <div className="mb-4 rounded-2xl border border-[rgba(251,113,133,0.24)] bg-[rgba(251,113,133,0.1)] px-4 py-3 text-sm text-[var(--accent-danger)]">
               {error}
             </div>
           )}
 
           {isLoadingList ? (
-            <div className="flex flex-col items-center justify-center py-10">
-              <Loader2 className="w-8 h-8 text-blue-500 animate-spin mb-4" />
-              <p className="text-gray-400">Loading workflows...</p>
+            <div className="flex flex-col items-center justify-center py-12">
+              <Loader2 className="mb-4 h-8 w-8 animate-spin text-[var(--accent-primary)]" />
+              <p className="text-[var(--text-secondary)]">Loading workflows...</p>
             </div>
           ) : workflows.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mb-4">
-                <Workflow className="w-8 h-8 text-gray-500" />
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[rgba(255,255,255,0.04)]">
+                <Workflow className="h-8 w-8 text-[var(--text-tertiary)]" />
               </div>
-              <p className="text-lg font-medium text-gray-300">No workflows found</p>
-              <p className="text-gray-500 text-sm mt-1">Create and save a workflow to see it here.</p>
+              <p className="text-lg font-medium text-[var(--text-primary)]">No workflows found</p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">Create and save a workflow to see it here.</p>
             </div>
           ) : (
             <div className="grid gap-3">
               {workflows.map((wf) => (
-               <div 
+                <div 
                   key={wf.workflowId || wf._id}
                   onClick={() => !loadingWorkflowId && handleSelectWorkflow(wf.workflowId)}
-                  className={`flex flex-col p-4 rounded-xl border transition-all cursor-pointer ${
+                  className={`cursor-pointer rounded-[24px] border p-5 transition-all ${
                     loadingWorkflowId === wf.workflowId 
-                      ? 'border-blue-500/50 bg-blue-500/5' 
-                      : 'border-gray-800 bg-gray-950 hover:border-gray-600 hover:bg-gray-800/80'
+                      ? 'border-[rgba(45,212,191,0.28)] bg-[rgba(45,212,191,0.08)]' 
+                      : 'border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] hover:border-[rgba(45,212,191,0.22)] hover:bg-[rgba(255,255,255,0.05)]'
                   }`}
                 >
                   <div className="flex items-center justify-between pointer-events-none">
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-semibold text-white truncate">
+                      <h3 className="truncate text-base font-semibold text-[var(--text-primary)]">
                         {wf.name || 'Untitled Workflow'}
                       </h3>
-                      <p className="text-xs text-gray-400 mt-1 truncate">
+                      <p className="mt-1 truncate text-sm text-[var(--text-secondary)]">
                         {wf.description || 'No description provided'}
                       </p>
                     </div>
                     {loadingWorkflowId === wf.workflowId ? (
-                      <Loader2 className="w-4 h-4 text-blue-400 animate-spin shrink-0 ml-4" />
+                      <Loader2 className="ml-4 h-4 w-4 shrink-0 animate-spin text-[var(--accent-primary)]" />
                     ) : (
-                      <div className="shrink-0 ml-4 hidden md:flex items-center gap-1.5 px-2.5 py-1 bg-gray-900 rounded-md border border-gray-800">
-                         <Clock className="w-3 h-3 text-gray-500" />
-                         <span className="text-[10px] text-gray-400 font-mono">{wf.workflowId}</span>
+                      <div className="ml-4 hidden shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] px-3 py-1.5 md:flex">
+                         <Clock className="h-3 w-3 text-[var(--text-tertiary)]" />
+                         <span className="font-mono text-[10px] text-[var(--text-secondary)]">{wf.workflowId}</span>
                       </div>
                     )}
                   </div>

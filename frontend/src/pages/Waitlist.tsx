@@ -40,46 +40,49 @@ export default function Waitlist() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-950 p-4">
-            <div className="w-full max-w-md">
-                <div className="text-center mb-10">
-                    <h1 className="text-4xl font-bold text-white mb-4 tracking-tight">Flow</h1>
-                    <p className="text-lg text-gray-400">Join the waitlist for early access to the next generation of automation.</p>
+        <div className="app-shell flex min-h-screen items-center justify-center p-4">
+            <div className="w-full max-w-lg">
+                <div className="mb-10 text-center">
+                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[rgba(45,212,191,0.18)] bg-[rgba(45,212,191,0.08)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--accent-primary)]">
+                        Early Access
+                    </div>
+                    <h1 className="mb-4 text-5xl font-bold tracking-tight text-[var(--text-primary)]">Flow</h1>
+                    <p className="text-lg text-[var(--text-secondary)]">Join the waitlist for a cleaner, faster way to build automation workflows.</p>
                 </div>
 
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 shadow-2xl relative overflow-hidden">
+                <div className="glass-panel-strong relative overflow-hidden rounded-[32px] p-8">
                     {status === "success" ? (
                         <div className="flex flex-col items-center justify-center text-center py-8">
-                            <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mb-6">
-                                <CheckCircle className="w-8 h-8 text-blue-500" />
+                            <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[rgba(45,212,191,0.16)]">
+                                <CheckCircle className="h-8 w-8 text-[var(--accent-primary)]" />
                             </div>
-                            <h2 className="text-2xl font-bold text-white mb-2">You're on the list!</h2>
-                            <p className="text-gray-400">We'll notify you as soon as a spot opens up.</p>
+                            <h2 className="mb-2 text-2xl font-bold text-[var(--text-primary)]">You're on the list!</h2>
+                            <p className="text-[var(--text-secondary)]">We&apos;ll notify you as soon as a spot opens up.</p>
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                    <Mail className="h-5 w-5 text-gray-500" />
+                                    <Mail className="h-5 w-5 text-[var(--text-tertiary)]" />
                                 </div>
                                 <input
                                     type="email"
                                     required
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="block w-full pl-11 pr-4 py-3 bg-gray-950 border border-gray-800 rounded-xl text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all shadow-inner"
+                                    className="field-shell block w-full rounded-2xl py-3 pl-11 pr-4 text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] shadow-inner"
                                     placeholder="Enter your email address"
                                 />
                             </div>
 
                             {status === "error" && (
-                                <p className="text-red-400 text-sm text-center">{errorMsg}</p>
+                                <p className="text-center text-sm text-[var(--accent-danger)]">{errorMsg}</p>
                             )}
 
                             <button
                                 type="submit"
                                 disabled={status === "loading" || !email}
-                                className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed group shadow-lg shadow-blue-500/20"
+                                className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(135deg,var(--accent-primary),var(--accent-info))] px-4 py-3 font-bold text-slate-950 shadow-[0_18px_40px_rgba(45,212,191,0.22)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {status === "loading" ? (
                                     <>
@@ -97,9 +100,9 @@ export default function Waitlist() {
                     )}
                 </div>
 
-                <p className="text-center text-sm text-gray-600 mt-8">
+                <p className="mt-8 text-center text-sm text-[var(--text-tertiary)]">
                     Already have an account?{" "}
-                    <button type="button" onClick={() => navigate("/login")} className="text-blue-500 hover:text-blue-400 transition-colors font-medium">Log in</button>
+                    <button type="button" onClick={() => navigate("/login")} className="font-medium text-[var(--accent-primary)] transition-colors hover:text-[var(--accent-info)]">Log in</button>
                 </p>
             </div>
         </div>

@@ -1,29 +1,239 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 @import "@xyflow/react/dist/style.css" layer(base);
 
 @theme {
-  --color-canvas: #0f111a;
-  --color-panel: #1e1e24;
-  --color-border: #2a2b34;
+  --font-ui: "Manrope", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", monospace;
+
+  --app-bg: #0a0f14;
+  --app-bg-accent: #111b23;
+  --surface-1: rgba(12, 18, 24, 0.92);
+  --surface-2: rgba(16, 26, 34, 0.92);
+  --surface-3: rgba(24, 37, 47, 0.96);
+  --surface-4: rgba(31, 49, 60, 0.98);
+  --surface-raised: rgba(242, 247, 248, 0.04);
+  --panel-solid: #0f1720;
+  --border-soft: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.2);
+  --text-primary: #e6eef2;
+  --text-secondary: #97a6b2;
+  --text-tertiary: #6c7c89;
+  --accent-primary: #2dd4bf;
+  --accent-primary-strong: #14b8a6;
+  --accent-primary-soft: rgba(45, 212, 191, 0.14);
+  --accent-info: #38bdf8;
+  --accent-success: #34d399;
+  --accent-danger: #fb7185;
+  --accent-warning: #fbbf24;
+  --canvas-grid: rgba(89, 107, 122, 0.35);
+  --shadow-lg: 0 28px 80px rgba(2, 8, 23, 0.45);
+  --shadow-md: 0 16px 40px rgba(2, 8, 23, 0.3);
+  --service-google: #5ca9ff;
+  --service-discord: #7c88ff;
+  --service-notion: #d7e3e6;
+  --service-gemini: #7dd3fc;
+  --sidebar-width: clamp(248px, 16vw, 320px);
+  --inspector-width: clamp(264px, 16.5vw, 340px);
+  --overlay-gap: 12px;
+  --toolbar-height: 82px;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
 }
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  background-color: var(--color-canvas);
-  color: #fff;
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+  background: linear-gradient(180deg, var(--app-bg-accent) 0%, var(--app-bg) 44%, #071016 100%);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* React Flow customizations */
-.react-flow__node {
-  border-radius: 8px;
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+::selection {
+  background: rgba(45, 212, 191, 0.3);
+  color: white;
+}
+
+.app-shell {
+  min-height: 100vh;
+  background: transparent;
+}
+
+.glass-panel {
+  background: rgba(16, 23, 30, 0.88);
+  border: 1px solid var(--border-soft);
+  box-shadow: 0 12px 28px rgba(2, 8, 23, 0.2);
+  backdrop-filter: blur(12px);
+}
+
+.glass-panel-strong {
+  background: rgba(14, 21, 28, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 18px 42px rgba(2, 8, 23, 0.26);
+  backdrop-filter: blur(10px);
+}
+
+.subtle-grid {
+  position: relative;
+}
+
+.subtle-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(180deg, rgba(255, 255, 255, 0.8), transparent 94%);
+}
+
+.soft-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.soft-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.soft-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+
+.soft-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.field-shell {
+  appearance: none;
+  background: rgba(9, 14, 20, 0.74);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.editor-pane {
+  border-radius: 0;
+  border-color: rgba(148, 163, 184, 0.12);
+  box-shadow: none;
+  backdrop-filter: blur(8px);
+}
+
+.flow-controls-offset {
+  left: calc(var(--sidebar-width) + var(--overlay-gap)) !important;
+  bottom: var(--overlay-gap) !important;
+}
+
+.flow-minimap-offset {
+  right: calc(var(--inspector-width) + var(--overlay-gap)) !important;
+  bottom: var(--overlay-gap) !important;
+}
+
+.field-shell:focus {
+  outline: none;
+  border-color: rgba(45, 212, 191, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 0 0 2px rgba(45, 212, 191, 0.12);
+}
+
+.field-shell option {
+  background: #0d141b;
+  color: var(--text-primary);
+}
+
+.field-select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
+    linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) calc(50% - 2px),
+    calc(100% - 10px) calc(50% - 2px);
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  padding-right: 2rem;
+}
+
+.field-select:focus {
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--accent-primary) 50%),
+    linear-gradient(135deg, var(--accent-primary) 50%, transparent 50%);
+}
+
+.react-flow__node {
+  border-radius: 20px;
+  background: transparent;
+}
+
+.react-flow__edge-path {
+  stroke: rgba(148, 163, 184, 0.5);
+  stroke-width: 2;
+}
+
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:focus .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: var(--accent-primary);
+}
+
 .react-flow__handle {
-  width: 10px;
-  height: 10px;
-  background-color: #3b82f6; /* tailwind blue-500 */
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(230, 238, 242, 0.85);
+  background: var(--accent-primary);
+}
+
+.react-flow__controls {
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+.react-flow__controls-button {
+  background: rgba(12, 18, 24, 0.9);
+  border-bottom-color: var(--border-soft);
+  color: var(--text-secondary);
+}
+
+.react-flow__controls-button:hover {
+  background: rgba(22, 32, 42, 0.95);
+  color: var(--text-primary);
+}
+
+.react-flow__minimap {
+  background: rgba(10, 15, 20, 0.88);
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
 }

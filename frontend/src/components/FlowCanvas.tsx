@@ -49,6 +49,7 @@ export default function FlowCanvas() {
         id: `node_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
         type: 'dynamic',
         position,
+        selected: true,
         data: {
           service: payload.service,
           operation: payload.operation,
@@ -58,18 +59,17 @@ export default function FlowCanvas() {
         },
       };
 
-      setNodes((nds) => nds.concat(newNode));
+      setNodes((nds) => nds.map((node) => ({ ...node, selected: false })).concat(newNode));
     },
     [screenToFlowPosition, setNodes, draggedType],
   );
 
-  // Delete selected edges on click
   const onEdgeClick = useCallback((_event: React.MouseEvent, edge: any) => {
     setEdges((eds) => eds.filter((e: any) => e.id !== edge.id));
   }, [setEdges]);
 
   return (
-    <div className="w-full h-full bg-gray-950" ref={reactFlowWrapper}>
+    <div className="relative h-full w-full overflow-hidden" ref={reactFlowWrapper}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -81,14 +81,18 @@ export default function FlowCanvas() {
         onDrop={onDrop}
         onEdgeClick={onEdgeClick}
         deleteKeyCode={['Backspace', 'Delete']}
+        defaultEdgeOptions={{
+          animated: false,
+          style: { stroke: 'rgba(148, 163, 184, 0.55)', strokeWidth: 2.2 },
+        }}
         fitView
       >
-        <Background gap={16} size={1} color="#334155" />
-        <Controls className="bg-gray-900 border-gray-800 fill-gray-300" />
+        <Background gap={28} size={1} color="var(--canvas-grid)" />
+        <Controls position="bottom-left" className="flow-controls-offset" />
         <MiniMap
-          nodeColor="#3b82f6"
-          maskColor="rgba(0, 0, 0, 0.4)"
-          className="bg-gray-900 border-gray-800"
+          nodeColor="rgba(45, 212, 191, 0.65)"
+          maskColor="rgba(4, 9, 14, 0.68)"
+          className="flow-minimap-offset"
         />
       </ReactFlow>
     </div>

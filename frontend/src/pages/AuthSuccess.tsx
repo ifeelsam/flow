@@ -34,10 +34,11 @@ export default function AuthSuccess() {
     }, [searchParams, navigate, storeTokenInLS, getUser]);
 
     return (
-        <div className="flex h-screen w-full items-center justify-center bg-gray-900 text-white">
-            <div className="flex flex-col items-center space-y-4">
-                <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                <p className="text-xl">Authenticating... Please wait.</p>
+        <div className="app-shell flex min-h-screen w-full items-center justify-center px-4 text-[var(--text-primary)]">
+            <div className="glass-panel-strong flex flex-col items-center space-y-4 rounded-[32px] px-10 py-12 text-center">
+                <div className="h-12 w-12 rounded-full border-4 border-[var(--accent-primary)] border-t-transparent animate-spin"></div>
+                <p className="text-xl font-semibold">Authenticating your workspace…</p>
+                <p className="text-sm text-[var(--text-secondary)]">We&apos;re loading your profile and routing you to the editor.</p>
             </div>
         </div>
     );

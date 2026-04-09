@@ -6,25 +6,37 @@ import { DnDProvider } from '../components/DnDContext';
 import NodeDetailPanel from '../components/NodeDetailPanel';
 
 export default function Dashboard() {
-    return (
-        <div className="flex h-screen w-full bg-gray-950 text-white overflow-hidden">
-            <ReactFlowProvider>
-                <DnDProvider>
-                    {/* Left Sidebar Menu */}
-                    <Sidebar />
+  return (
+    <div className="app-shell flex min-h-screen w-full overflow-hidden text-[var(--text-primary)]">
+      <ReactFlowProvider>
+        <DnDProvider>
+          <div className="relative min-h-screen w-full overflow-hidden">
+            <div className="absolute inset-0 z-0">
+              <FlowCanvas />
+            </div>
 
-                    {/* Main Content Area */}
-                    <div className="flex flex-col flex-1 relative min-w-0">
-                        <Topbar />
-                        <div className="flex-1 relative">
-                            <FlowCanvas />
-                        </div>
-                    </div>
+            <div className="pointer-events-none absolute inset-0 z-10">
+              <div className="pointer-events-auto absolute inset-y-0 left-0">
+                <Sidebar />
+              </div>
 
-                    {/* Right Detail Panel */}
-                    <NodeDetailPanel />
-                </DnDProvider>
-            </ReactFlowProvider>
-        </div>
-    );
+              <div
+                className="pointer-events-auto absolute top-[var(--overlay-gap)] z-20"
+                style={{
+                  left: 'calc(var(--sidebar-width) + var(--overlay-gap))',
+                  right: 'calc(var(--inspector-width) + var(--overlay-gap))',
+                }}
+              >
+                <Topbar />
+              </div>
+
+              <div className="pointer-events-auto absolute inset-y-0 right-0">
+                <NodeDetailPanel />
+              </div>
+            </div>
+          </div>
+        </DnDProvider>
+      </ReactFlowProvider>
+    </div>
+  );
 }

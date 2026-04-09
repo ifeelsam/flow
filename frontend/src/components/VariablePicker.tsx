@@ -119,30 +119,28 @@ export default function VariablePicker({ currentNodeId, onInsert }: VariablePick
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}
-        className="p-1 text-gray-500 hover:text-blue-400 hover:bg-blue-500/10 rounded transition-colors"
+        className="rounded-lg border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] p-1.5 text-[var(--text-secondary)] transition hover:border-[rgba(45,212,191,0.18)] hover:text-[var(--accent-primary)]"
         title="Insert variable from upstream node"
       >
-        <Braces className="w-3.5 h-3.5" />
+        <Braces className="h-3 w-3" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 z-50 w-72 bg-gray-900 border border-gray-700 rounded-lg shadow-2xl shadow-black/50 overflow-hidden">
-          {/* Search */}
-          <div className="p-2 border-b border-gray-800">
+        <div className="absolute right-0 top-full z-50 mt-1.5 w-72 overflow-hidden rounded-[16px] border border-[var(--border-soft)] bg-[rgba(12,18,24,0.96)] shadow-[var(--shadow-lg)] backdrop-blur-xl">
+          <div className="border-b border-[var(--border-soft)] p-2.5">
             <input
               type="text"
               placeholder="Search variables..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-gray-950 border border-gray-800 rounded px-2 py-1 text-xs text-white outline-none focus:border-blue-500 placeholder-gray-600"
+              className="field-shell w-full rounded-lg px-2.5 py-1.5 text-[11px] placeholder:text-[var(--text-tertiary)]"
               autoFocus
             />
           </div>
 
-          {/* Variable list */}
-          <div className="max-h-48 overflow-y-auto">
+          <div className="soft-scrollbar max-h-48 overflow-y-auto">
             {filtered.length === 0 ? (
-              <div className="p-3 text-center text-gray-500 text-[10px]">
+              <div className="p-3 text-center text-[10px] text-[var(--text-secondary)]">
                 {upstreamIds.length === 0
                   ? 'No upstream nodes connected'
                   : 'No variables found. Run pipeline first to discover outputs.'}
@@ -152,19 +150,19 @@ export default function VariablePicker({ currentNodeId, onInsert }: VariablePick
                 <button
                   key={`${v.nodeId}-${v.key}-${i}`}
                   onClick={() => handleSelect(v)}
-                  className="w-full text-left px-3 py-2 hover:bg-gray-800 border-b border-gray-800/50 last:border-0 transition-colors group"
+                  className="group w-full border-b border-[var(--border-soft)] px-2.5 py-2.5 text-left transition last:border-b-0 hover:bg-[rgba(255,255,255,0.04)]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider truncate">
+                    <span className="truncate text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--accent-primary)]">
                       {v.nodeLabel}
                     </span>
                     {v.key && (
-                      <span className="text-[10px] font-mono text-gray-400 bg-gray-800 px-1.5 py-0.5 rounded shrink-0">
+                      <span className="shrink-0 rounded-full border border-[var(--border-soft)] bg-[rgba(255,255,255,0.03)] px-1.5 py-0.5 text-[9px] font-mono text-[var(--text-secondary)]">
                         .{v.key}
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] text-gray-500 mt-0.5 truncate font-mono">
+                  <div className="mt-1 truncate text-[9px] font-mono text-[var(--text-secondary)]">
                     {formatSample(v.sampleValue)}
                   </div>
                 </button>

@@ -1,46 +1,70 @@
-import React, { useState, useEffect } from 'react';
-import { Loader2, ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Loader2, ChevronDown, ChevronRight, Plus, Search } from 'lucide-react';
 import { useUserStore } from '../store/userStore';
-
 import { useReactFlow } from '@xyflow/react';
 import { useDnD } from './DnDContext';
-
-const getIconForService = (service: string) => {
-    const s = service.toLowerCase();
-    if (s.includes('discord')) return "https://img.icons8.com/?size=100&id=30998&format=png&color=000000";
-    if (s.includes('gemini')) return "https://img.icons8.com/?size=100&id=eoxMN35Z6JKg&format=png&color=000000";
-    if (s.includes('gmail')) return "https://img.icons8.com/?size=100&id=P7UIlhbpWzZm&format=png&color=000000";
-    if (s.includes('drive')) return "https://img.icons8.com/?size=100&id=ya4CrqO7PgnY&format=png&color=000000";
-    if (s.includes('doc')) return "https://img.icons8.com/?size=100&id=30464&format=png&color=000000";
-    if (s.includes('form')) return "https://img.icons8.com/?size=100&id=E4VmOrv6BZqd&format=png&color=000000";
-    if (s.includes('meet')) return "https://img.icons8.com/?size=100&id=pE97I4t7Il9M&format=png&color=000000";
-    if (s.includes('sheet')) return "https://img.icons8.com/?size=100&id=30461&format=png&color=000000";
-    if (s.includes('notion')) return "https://img.icons8.com/?size=100&id=F6H2fsqXKBwH&format=png&color=000000";
-    return "https://img.icons8.com/?size=100&id=45557&format=png&color=000000";
-};
+import { getServiceHue, getServiceIcon } from '../lib/serviceIcons';
 
 export default function Sidebar() {
-  console.log('[DEBUG] <Sidebar> Rendered');
   const { availableNodesMenu, isMenuLoading, getAvailableNodesMenu } = useUserStore();
   const [expandedServices, setExpandedServices] = useState<Record<string, boolean>>({});
+  const [search, setSearch] = useState('');
   const { setNodes } = useReactFlow();
-  const [_, setDraggedType] = useDnD();
+  const [, setDraggedType] = useDnD();
 
   useEffect(() => {
     if (!availableNodesMenu) {
-      console.log('[DEBUG] <Sidebar> availableNodesMenu is missing, fetching...');
-      getAvailableNodesMenu().catch(err => console.error('[DEBUG] <Sidebar> Error fetching nodes menu:', err));
-    } else {
-      console.log('[DEBUG] <Sidebar> availableNodesMenu loaded:', availableNodesMenu);
+      getAvailableNodesMenu().catch((err) => console.error('Error fetching nodes menu:', err));
     }
   }, [availableNodesMenu, getAvailableNodesMenu]);
 
   const toggleService = (service: string) => {
-    console.log('[DEBUG] <Sidebar> toggling expand menu for service:', service);
     setExpandedServices(prev => ({ ...prev, [service]: !prev[service] }));
   };
 
-const generateNodeId = () => `node_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  const filteredMenu = useMemo(() => {
+    if (!availableNodesMenu) return [];
+
+    const query = search.trim().toLowerCase();
+    if (!query) return availableNodesMenu;
+
+    return availableNodesMenu
+      .map((categoryBlock) => {
+        const services = categoryBlock.services
+          .map((serviceBlock) => {
+            const serviceMatch =
+              categoryBlock.category.toLowerCase().includes(query) ||
+              serviceBlock.label.toLowerCase().includes(query) ||
+              serviceBlock.service.toLowerCase().includes(query);
+
+            const operations = serviceBlock.operations.filter((op: any) => {
+              if (serviceMatch) return true;
+              const opId = typeof op === 'string' ? op : (op.id || '');
+              const opLabel = typeof op === 'string' ? op.replace(/_/g, ' ') : (op.label || opId.replace(/_/g, ' '));
+              const opDescription = typeof op === 'string' ? '' : (op.description || '');
+
+              return `${opId} ${opLabel} ${opDescription}`.toLowerCase().includes(query);
+            });
+
+            return operations.length > 0 ? { ...serviceBlock, operations } : null;
+          })
+          .filter(Boolean);
+
+        return services.length > 0 ? { ...categoryBlock, services } : null;
+      })
+      .filter(Boolean) as typeof availableNodesMenu;
+  }, [availableNodesMenu, search]);
+
+  const totalOperations = useMemo(
+    () =>
+      filteredMenu.reduce(
+        (count, category) => count + category.services.reduce((serviceCount, service) => serviceCount + service.operations.length, 0),
+        0,
+      ),
+    [filteredMenu],
+  );
+
+  const generateNodeId = () => `node_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
   const onDragStart = (event: React.DragEvent<HTMLDivElement>, serviceBlock: any, operation: string) => {
     const payload = {
@@ -48,115 +72,154 @@ const generateNodeId = () => `node_${Date.now()}_${Math.floor(Math.random() * 10
       operation: operation,
       label: serviceBlock.label
     };
-    console.log('[DEBUG] <Sidebar> onDragStart:', payload);
     setDraggedType(payload);
     event.dataTransfer.effectAllowed = 'move';
   };
 
   const handleAddNodeClick = (serviceBlock: any, operation: string) => {
-      console.log(`[DEBUG] <Sidebar> manual click to add node: service=${serviceBlock.service}, operation=${operation}`);
-      const newNode = {
-        id: generateNodeId(),
-        type: 'dynamic',
-        position:{x:Math.random()*500,y:Math.random()*500},
-        data: {
-          service: serviceBlock.service,
-          operation: operation,
-          label: serviceBlock.label,
-          selectedAccounts: '',
-          inputs: {},
-        },
-      };
-      setNodes((nds: any) => nds.concat(newNode));
+    const newNode = {
+      id: generateNodeId(),
+      type: 'dynamic',
+      position: { x: Math.random() * 500, y: Math.random() * 500 },
+      selected: true,
+      data: {
+        service: serviceBlock.service,
+        operation: operation,
+        label: serviceBlock.label,
+        selectedAccounts: '',
+        inputs: {},
+      },
+    };
+    setNodes((nds: any) => nds.map((node: any) => ({ ...node, selected: false })).concat(newNode));
   };
+
   return (
-    <aside className="w-80 border-r border-gray-800 bg-gray-950/95 backdrop-blur-md flex flex-col h-full overflow-y-auto">
-      <div className="p-5 border-b border-gray-800 sticky top-0 bg-gray-950/95 backdrop-blur-md z-10 flex items-center justify-between">
-        <h2 className="text-sm font-bold text-gray-200 tracking-wider">INTEGRATIONS</h2>
+    <aside className="glass-panel editor-pane flex h-full w-[var(--sidebar-width)] shrink-0 flex-col overflow-hidden border-r border-[var(--border-soft)]">
+      <div className="border-b border-[var(--border-soft)] px-4 py-3">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--accent-primary)]">Node Library</h2>
+          <div className="text-[11px] text-[var(--text-tertiary)]">{totalOperations}</div>
+        </div>
+
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--text-tertiary)]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search apps, actions, and triggers"
+            className="field-shell w-full rounded-xl py-1 pl-10 pr-3 text-[10px] placeholder:text-[var(--text-tertiary)]"
+          />
+        </div>
       </div>
-      
-      <div className="p-3">
+
+      <div className="soft-scrollbar flex-1 overflow-y-auto px-2.5 py-3">
         {isMenuLoading ? (
-          <div className="flex flex-col items-center justify-center p-8 text-gray-400 gap-3">
-            <Loader2 className="w-5 h-5 animate-spin text-blue-500" />
-            <span className="text-xs font-medium">Loading schema...</span>
+          <div className="flex flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[var(--border-soft)] bg-[rgba(255,255,255,0.02)] p-6 text-[var(--text-secondary)]">
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-primary)]" />
+            <span className="text-[11px] font-medium">Loading integrations</span>
           </div>
         ) : availableNodesMenu ? (
-          <div className="flex flex-col gap-1">
-            {availableNodesMenu.map((categoryBlock) => (
-              <div key={categoryBlock.category} className="mb-3">
-                 <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 px-1">{categoryBlock.category}</div>
-                 {categoryBlock.services.map((serviceBlock) => {
-                    const isExpanded = expandedServices[serviceBlock.service];
-                    return (
-                        <div key={serviceBlock.service} className="flex flex-col mb-1 border border-transparent hover:border-gray-800 rounded-xl transition-all overflow-hidden bg-gray-900/20">
-                          <button 
-                            onClick={() => toggleService(serviceBlock.service)}
-                            className="flex w-full items-center justify-between p-3 hover:bg-gray-800/80 transition-colors"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="w-7 h-7 rounded-lg bg-white p-1 flex items-center justify-center shadow-lg">
-                                <img 
-                                  src={getIconForService(serviceBlock.service)} 
-                                  alt={serviceBlock.label}
-                                  className="w-full h-full object-contain filter drop-shadow-sm" 
-                                />
-                              </div>
-                              <span className="font-semibold text-gray-200 text-sm tracking-wide">{serviceBlock.label}</span>
-                            </div>
-                            <div className="text-gray-500">
-                              {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                            </div>
-                          </button>
+          <div className="flex flex-col gap-4">
+            {filteredMenu.map((categoryBlock) => (
+              <section key={categoryBlock.category}>
+                <div className="mb-2 flex items-center justify-between px-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--text-tertiary)]">{categoryBlock.category}</div>
+                  <div className="text-[10px] text-[var(--text-tertiary)]">
+                    {categoryBlock.services.reduce((count, service) => count + service.operations.length, 0)} items
+                  </div>
+                </div>
 
-                          {isExpanded && (
-                            <div className="flex flex-col bg-black/40 border-t border-gray-800/50 p-2 gap-1.5">
+                <div className="space-y-1.5">
+                  {categoryBlock.services.map((serviceBlock) => {
+                    const isExpanded = search ? true : !!expandedServices[serviceBlock.service];
+
+                    return (
+                      <div
+                        key={serviceBlock.service}
+                        className="overflow-hidden rounded-[16px] border border-[var(--border-soft)] bg-[rgba(255,255,255,0.015)] transition-all hover:border-[rgba(45,212,191,0.18)]"
+                      >
+                        <button
+                          onClick={() => toggleService(serviceBlock.service)}
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div
+                              className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[rgba(255,255,255,0.04)]"
+                              style={{ boxShadow: `inset 0 0 0 1px ${getServiceHue(serviceBlock.service)}22` }}
+                            >
+                              <img
+                                src={getServiceIcon(serviceBlock.service)}
+                                alt={serviceBlock.label}
+                                className="h-5 w-5 object-contain drop-shadow-sm"
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="truncate text-[13px] font-medium text-[var(--text-primary)]">{serviceBlock.label}</div>
+                              <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                                {serviceBlock.operations.length} step{serviceBlock.operations.length === 1 ? '' : 's'}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {isExpanded ? (
+                              <ChevronDown className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
+                            ) : (
+                              <ChevronRight className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
+                            )}
+                          </div>
+                        </button>
+
+                        {isExpanded && (
+                          <div className="border-t border-[var(--border-soft)] bg-[rgba(255,255,255,0.01)] px-2 py-1.5">
+                            <div className="space-y-1">
                               {serviceBlock.operations.map((op: any) => {
                                 const opId = typeof op === 'string' ? op : (op.id || '');
                                 const opLabel = typeof op === 'string' ? op.replace(/_/g, ' ') : (op.label || opId.replace(/_/g, ' '));
-                                const opDescription = typeof op === 'string' ? null : op.description;
-                                
+                                const opDescription = typeof op === 'string' ? '' : (op.description || '');
+
                                 return (
-                                <div 
-                                  key={opId}
-                                  className="group flex flex-col p-2.5 rounded-lg border border-gray-800/50 bg-gray-900/50 hover:bg-gray-800 hover:border-blue-500/30 hover:shadow-md hover:shadow-blue-900/20 transition-all cursor-grab active:cursor-grabbing relative"
-                                  draggable
-                                  onDragStart={(e) =>{ onDragStart(e, serviceBlock, opId)}}
-                                >
-                                  <div className="flex items-center justify-between mb-1">
-                                     <span className="text-xs font-bold text-gray-300 capitalize group-hover:text-blue-400 transition-colors">
-                                       {opLabel}
-                                     </span>
-                                     <button
-                                       onClick={() => {
-                                        console.log("serviceBlock: "+JSON.stringify(serviceBlock));
-                                        console.log("opId: "+opId);
-                                        handleAddNodeClick(serviceBlock, opId)}} 
-                                       className="opacity-0 group-hover:opacity-100 p-1 bg-blue-500/20 text-blue-400 hover:bg-blue-500 hover:text-white rounded transition-all"
-                                       title="Click to add"
-                                     >
-                                       <Plus className="w-3 h-3" />
-                                     </button>
+                                  <div
+                                    key={opId}
+                                    draggable
+                                    onDragStart={(event) => onDragStart(event, serviceBlock, opId)}
+                                    className="group cursor-grab rounded-[12px] border border-transparent bg-[rgba(9,14,20,0.32)] px-2.5 py-2 active:cursor-grabbing hover:border-[var(--border-soft)] hover:bg-[rgba(9,14,20,0.54)]"
+                                  >
+                                    <div className="flex items-center justify-between gap-3">
+                                      <div className="min-w-0">
+                                        <div className="text-[13px] font-medium capitalize text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-primary)]">
+                                          {opLabel}
+                                        </div>
+                                        <div className="mt-0.5 text-[10px] text-[var(--text-tertiary)]">
+                                          {opDescription || 'Drag to canvas or add directly'}
+                                        </div>
+                                      </div>
+                                      <button
+                                        onClick={() => handleAddNodeClick(serviceBlock, opId)}
+                                        className="inline-flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-md border border-[rgba(45,212,191,0.16)] bg-[rgba(45,212,191,0.08)] text-[var(--accent-primary)] transition hover:bg-[rgba(45,212,191,0.16)]"
+                                        title="Add node"
+                                      >
+                                        <Plus className="h-3 w-3" />
+                                      </button>
+                                    </div>
                                   </div>
-                                  
-                                  {opDescription && (
-                                    <span className="text-[10px] text-gray-500 leading-tight">
-                                      {opDescription}
-                                    </span>
-                                  )}
-                                </div>
                                 );
                               })}
                             </div>
-                          )}
-                        </div>
+                          </div>
+                        )}
+                      </div>
                     );
-                 })}
-              </div>
+                  })}
+                </div>
+              </section>
             ))}
           </div>
         ) : (
-          <div className="text-center p-8 text-gray-500 text-xs">No integrations available</div>
+          <div className="rounded-[18px] border border-dashed border-[var(--border-soft)] bg-[rgba(255,255,255,0.02)] p-6 text-center text-[11px] text-[var(--text-secondary)]">
+            No integrations available
+          </div>
         )}
       </div>
     </aside>

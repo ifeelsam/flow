@@ -7,9 +7,7 @@ import SaveWorkflowModal from './SaveWorkflowModal';
 import SavedWorkflowsModal from './SavedWorkflowsModal';
 import UserProfileModal from './UserProfileModal';
 import { useReactFlow } from '@xyflow/react';
-import { v4 as uuidv4 } from 'uuid';
-
-const generateWorkflowId = () => `wf_${uuidv4()}`;
+import { generateWorkflowId } from '../lib/workflow';
 
 export default function Topbar() {
   const { isExecuting, execute_workflow, saveWorkflow } = useWorkflowStore();
@@ -27,7 +25,7 @@ export default function Topbar() {
   const [isExistingWorkflow, setIsExistingWorkflow] = useState(false);
   const [isQuickSaving, setIsQuickSaving] = useState(false);
   const [showSaveSuccess, setShowSaveSuccess] = useState(false);
-  const [lastRunStatus, setLastRunStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [, setLastRunStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
   useEffect(() => {
     if (!user) {
@@ -133,117 +131,91 @@ export default function Topbar() {
   };
 
   return (
-    <div className="h-16 border-b border-gray-800 bg-gray-950/95 backdrop-blur-md flex items-center justify-between px-6 z-10 sticky top-0 shadow-sm">
-      <div className="flex items-center gap-4">
-         <div className="flex items-center gap-2 pr-4 border-r border-gray-800">
-             <Workflow className="w-5 h-5 text-blue-500" />
-             <h1 className="font-bold text-gray-100 tracking-wide">Flow</h1>
-         </div>
-         {/* Workflow ID display (read-only) */}
-         <div className="flex items-center gap-2">
-           <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">ID:</span>
-           <span className="bg-gray-900 border border-gray-800 rounded-md px-2.5 py-1 text-[11px] text-gray-400 font-mono select-all cursor-default max-w-[220px] truncate" title={workflowId}>
-             {workflowId}
-           </span>
-         </div>
-      </div>
-      
-      <div className="flex items-center gap-3">
-        <button 
-           onClick={() => setIsAccountsModalOpen(true)}
-           className="flex items-center gap-2 px-4 py-2 bg-gray-900 border border-gray-700 hover:border-gray-600 text-gray-200 rounded-lg text-sm font-medium transition-all shadow-sm focus:ring-2 focus:ring-gray-700 outline-none"
-        >
-          <LinkIcon className="w-4 h-4 text-blue-400" />
-          <span>Integrations</span>
-        </button>
+    <div className="px-0">
+      <div className="glass-panel flex min-h-[var(--toolbar-height)] items-center justify-between gap-4 rounded-[18px] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,rgba(45,212,191,0.16),rgba(56,189,248,0.16))] text-[var(--accent-primary)] shadow-[inset_0_0_0_1px_rgba(45,212,191,0.14)]">
+            <Workflow className="h-5 w-5" />
+          </div>
 
-        <button
-          onClick={() => setIsSavedWorkflowsModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-gray-900 border border-gray-700 hover:border-gray-600 text-gray-200 rounded-lg text-sm font-medium transition-all shadow-sm focus:ring-2 focus:ring-gray-700 outline-none"
-        >
-          <FolderOpen className="w-4 h-4 text-purple-400" />
-          <span>Browse</span>
-        </button>
+          <div className="min-w-0">
+            <h1 className="truncate text-[17px] font-bold tracking-tight text-[var(--text-primary)]">
+              {workflowName || 'Untitled workflow'}
+            </h1>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <button
+            onClick={() => setIsAccountsModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.04)] px-3 py-2 text-[13px] font-medium text-[var(--text-primary)] transition hover:border-[rgba(45,212,191,0.22)] hover:bg-[rgba(255,255,255,0.06)]"
+          >
+            <LinkIcon className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+            Integrations
+          </button>
 
-        {isExistingWorkflow ? (
-           <div className="flex items-center rounded-lg bg-gray-900 border border-gray-700 divide-x divide-gray-700 shadow-sm transition-all focus-within:ring-2 focus-within:ring-gray-700 relative group overflow-hidden">
-             {/* Invisible Tooltip for preventing auto-save assumptions */}
-             <div className="absolute -top-10 left-1/2 -translate-x-1/2 px-2.5 py-1 bg-gray-800 border border-gray-700 rounded-md text-[10px] text-gray-300 font-medium opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-lg">
-                Manual Update
-             </div>
-             
+          <button
+            onClick={() => setIsSavedWorkflowsModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.04)] px-3 py-2 text-[13px] font-medium text-[var(--text-primary)] transition hover:border-[rgba(45,212,191,0.22)] hover:bg-[rgba(255,255,255,0.06)]"
+          >
+            <FolderOpen className="h-3.5 w-3.5 text-[var(--accent-info)]" />
+            Browse
+          </button>
+
+          {isExistingWorkflow ? (
+           <div className="relative flex items-center overflow-hidden rounded-xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.04)]">
              <button
                onClick={handleQuickSave}
                disabled={isQuickSaving}
-               className="flex items-center gap-2 px-3 py-2 hover:bg-gray-800 text-gray-200 text-sm font-medium transition-colors disabled:opacity-50"
+               className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium text-[var(--text-primary)] transition hover:bg-[rgba(255,255,255,0.05)] disabled:opacity-50"
              >
                {isQuickSaving ? (
-                 <Loader2 className="w-4 h-4 text-purple-400 font-bold animate-spin" />
+                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-info)]" />
                ) : showSaveSuccess ? (
-                 <CheckCircle2 className="w-4 h-4 text-emerald-500 font-bold" />
+                 <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent-success)]" />
                ) : (
-                 <Save className="w-4 h-4 text-purple-400 font-bold" />
+                 <Save className="h-3.5 w-3.5 text-[var(--accent-info)]" />
                )}
-               <span className="pr-1">{showSaveSuccess ? 'Saved' : 'Update'}</span>
+               {showSaveSuccess ? 'Saved' : 'Update'}
              </button>
              <button
                onClick={() => setIsSaveModalOpen(true)}
                title="Edit details or Save As"
-               className="flex items-center px-2 py-2 hover:bg-gray-800 text-gray-400 hover:text-gray-200 transition-colors"
+               className="border-l border-[var(--border-soft)] px-2.5 py-2 text-[var(--text-secondary)] transition hover:bg-[rgba(255,255,255,0.05)] hover:text-[var(--text-primary)]"
              >
-               <MoreVertical className="w-4 h-4" />
+               <MoreVertical className="h-3.5 w-3.5" />
              </button>
            </div>
-        ) : (
+          ) : (
+            <button
+              onClick={() => setIsSaveModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-soft)] bg-[rgba(255,255,255,0.04)] px-3 py-2 text-[13px] font-medium text-[var(--text-primary)] transition hover:border-[rgba(45,212,191,0.22)] hover:bg-[rgba(255,255,255,0.06)]"
+            >
+              <Save className="h-3.5 w-3.5 text-[var(--accent-info)]" />
+              Save
+            </button>
+          )}
+
           <button
-            onClick={() => setIsSaveModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg text-sm font-medium transition-all"
+            onClick={handleRun}
+            disabled={isExecuting}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[linear-gradient(135deg,var(--accent-primary),var(--accent-info))] px-4 py-2 text-[13px] font-bold text-slate-950 shadow-[0_12px_24px_rgba(45,212,191,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Save className="w-4 h-4" />
-            <span>Save</span>
+            {isExecuting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+            {isExecuting ? 'Running...' : 'Run workflow'}
           </button>
-        )}
 
-        <div className="flex items-center gap-2">
-           <button 
-             onClick={handleRun}
-             disabled={isExecuting}
-             className="flex items-center gap-2 px-5 py-2 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white rounded-lg text-sm font-bold transition-all shadow-md shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
-           >
-             {isExecuting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
-             <span>Run Workflow</span>
-           </button>
-           
-           {/* Status Indicator */}
-           <div className="flex items-center justify-center w-6 h-6">
-             {isExecuting ? (
-               <div className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse" title="Running..." />
-             ) : lastRunStatus === 'success' ? (
-               <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" title="Execution successful" />
-             ) : lastRunStatus === 'error' ? (
-               <div className="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]" title="Execution failed manually check nodes" />
-             ) : null}
-           </div>
-        </div>
-
-        {/* Profile Avatar / Button */}
-        <div className="relative group ml-2">
-           <button 
-             onClick={() => setIsProfileModalOpen(true)}
-             className="w-9 h-9 rounded-full border border-gray-700 hover:border-gray-500 bg-gray-800 flex items-center justify-center overflow-hidden transition-all outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
-           >
+          <div className="relative ml-0.5">
+            <button 
+              onClick={() => setIsProfileModalOpen(true)}
+              className="flex h-8.5 w-8.5 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-[rgba(255,255,255,0.04)] transition hover:border-[rgba(45,212,191,0.22)]"
+            >
               {user?.picture ? (
                  <img src={user.picture} alt={user.name || 'User'} className="w-full h-full object-cover" />
               ) : (
-                 <UserCircle2 className="w-5 h-5 text-gray-400" />
+                 <UserCircle2 className="h-4.5 w-4.5 text-[var(--text-secondary)]" />
               )}
-           </button>
-           
-           {user?.name && (
-             <div className="absolute top-12 right-0 mt-1 px-3 py-1.5 bg-gray-900 border border-gray-800 rounded-md text-xs font-semibold text-gray-200 shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap z-50">
-                {user.name}
-             </div>
-           )}
+            </button>
+          </div>
         </div>
       </div>
 

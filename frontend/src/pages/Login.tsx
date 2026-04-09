@@ -5,9 +5,9 @@ import { useOAuthStore } from '../store/oAuthStore';
 export default function Login() {
     const { loginWithGoogle } = useOAuthStore();
     return (
-        <div className="flex h-screen w-full items-center justify-center bg-gray-900 text-white selection:bg-blue-500 selection:text-white">
-            <div className="max-w-md w-full border border-gray-800 bg-gray-950 p-8 rounded-2xl shadow-2xl flex flex-col items-center">
-                <div className="w-16 h-16 bg-blue-600 rounded-xl flex items-center justify-center mb-6 shadow-lg shadow-blue-500/20">
+        <div className="app-shell flex min-h-screen w-full items-center justify-center px-4 py-10 text-[var(--text-primary)]">
+            <div className="glass-panel-strong flex w-full max-w-md flex-col items-center rounded-[32px] p-8">
+                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,var(--accent-primary),var(--accent-info))] shadow-[0_18px_40px_rgba(45,212,191,0.22)]">
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"
@@ -21,14 +21,17 @@ export default function Login() {
                         <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                     </svg>
                 </div>
-                <h1 className="text-3xl font-bold mb-2">Welcome Back</h1>
-                <p className="text-gray-400 mb-8 text-center">
-                    Sign in to access your nodes, workflows, and automations.
+                <div className="mb-2 rounded-full border border-[rgba(45,212,191,0.18)] bg-[rgba(45,212,191,0.08)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--accent-primary)]">
+                    Flow Workspace
+                </div>
+                <h1 className="mb-2 text-center text-3xl font-bold">Welcome back</h1>
+                <p className="mb-8 text-center text-[var(--text-secondary)]">
+                    Sign in to access your integrations, workflows, and live automation workspace.
                 </p>
 
                 <button 
                     onClick={loginWithGoogle}
-                    className="flex w-full items-center justify-center gap-3 bg-white hover:bg-gray-100 text-gray-900 px-6 py-3 rounded-xl font-medium transition-colors"
+                    className="flex w-full items-center justify-center gap-3 rounded-2xl border border-white/30 bg-white px-6 py-3 text-sm font-bold text-slate-900 transition hover:bg-slate-100"
                 >
                     <svg className="w-5 h-5" viewBox="0 0 24 24">
                         <path
